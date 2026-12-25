@@ -1,0 +1,17 @@
+.py_portable/
+.venv/
+Builds/
+build/
+dist/
+__pycache__/
+*.py[cod]
+*.spec
+*.exe
+*.7z
+*.zip
+*.log
+buildinator_profiles.json
+buildinator_settings.json
+.env
+.env.*
+

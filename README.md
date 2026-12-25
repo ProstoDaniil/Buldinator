@@ -1,85 +1,77 @@
-# BUILDINATOR // Сборщиконатор
+# Buldinator / BUILDINATOR
 
-BUILDINATOR — это графический инструмент (GUI) на Python для автоматической сборки `.py`-скриптов в автономные `.exe` (и установщики через Inno Setup) с рекурсивным анализом зависимостей, версионированием проектов и сохранением исходного кода для каждой версии.
+[Русский README](README.ru.md) · [Download v1.0.0](https://github.com/ProstoDaniil/Buldinator/releases/tag/v1.0.0) · [GPL-3.0](LICENSE)
 
-Позволяет быстро и повторяемо упаковывать собственные утилиты и прототипы без ручной возни с командами `PyInstaller`, настройкой окружения и разбросанными по диску сборками.
+A Windows GUI utility for packaging Python scripts into standalone executables and, optionally, Inno Setup installers. BUILDINATOR brings dependency scanning, PyInstaller configuration, versioned builds and source snapshots into a single interface.
 
----
+![Actual Buldinator v1.0.0 window](docs/screenshot-ru.png)
 
-## Для обычных смертных
+> The current application interface is in Russian. English documentation is provided here.
 
-Если не хочется разбираться с Python, зависимостями и терминалом:
-1. Скачай архив или готовый `.exe` (`Buildinator.exe`).
-2. Распакуй в папку.
-3. Запусти `Buildinator.exe` и наслаждайся.
+## Download and run
 
----
+- [Buldinator.exe](https://github.com/ProstoDaniil/Buldinator/releases/download/v1.0.0/Buldinator.exe) (28.2 MiB): standalone Windows x64 executable.
+- [Buldinator.7z](https://github.com/ProstoDaniil/Buldinator/releases/download/v1.0.0/Buldinator.7z): the same executable in a 7-Zip archive.
+- [Buldinator.py](https://github.com/ProstoDaniil/Buldinator/releases/download/v1.0.0/Buldinator.py): matching source.
 
-## Зачем он нужен и что делает
+Download either the EXE **or** the 7z archive (not both). Extract the archive into a writable folder, then start `Buldinator.exe`. No separate Python installation or administrator privileges are required to open the builder. It is **unsigned**; verify the SHA-256 below and only run software you trust. SmartScreen may warn about an unfamiliar unsigned binary.
 
-Когда проектов несколько и каждый регулярно обновляется (`v1.0.0`, `v1.0.1`, `v1.1.0`...), ручная сборка через `.bat`-скрипты быстро превращается в путаницу:
-* легко забыть, какие библиотеки ставились в окружение и какие скрытые импорты (`--hidden-import` / `--collect-all`) нужны;
-* сложно откатиться к прошлой версии, если новая сборка повела себя не так;
-* нужны нативные библиотеки (`.dll`, например `LibreHardwareMonitorLib.dll`), конфиги и ресурсы внутри или рядом с `.exe`;
-* хочется быстро проверить собранный бинарник, сгенерировать установщик или скопировать команду для терминала.
+The first actual build (or the **Обновить Py** action) downloads the pinned portable CPython 3.11.9 runtime into a local `.py_portable` directory. It installs PyInstaller and needed packages using pip. Internet access, disk space, and a writable folder are required for first-time setup and uncached dependencies. There is no need to modify your system Python.
 
-BUILDINATOR объединяет всё это в одном окне:
-* **Изолированное окружение (`.py_portable`):** работает с автономным Python 3.11 (с поддержкой Tkinter) — при необходимости сам скачивает и распаковывает его, а также умеет обновлять `pip` и `PyInstaller` одной кнопкой.
-* **Рекурсивный AST-сканер зависимостей:** парсит главный `.py`-файл и связанные локальные модули, отсеивает стандартную библиотеку, локальные модули и системные `.NET`-пространства имён (`System`, `Microsoft`, `LibreHardwareMonitor` и др.), переводит имена импортов в пакеты `pip` и докачивает только недостающее.
-* **Ветки / дерево проектов и версий:** раскладывает сборки по отдельным проектам и версиям (`Builds / ИмяПроекта / ИмяПроекта_vX.Y.Z/`), поддерживает быстрый инкремент версий (`+0.0.1`, `+0.1.0`) и авто-инкремент после сборки.
-* **Сохранение исходников по версиям:** кладёт в папку каждой версии подкаталог `Исходники` (основной и локальные `.py`-файлы, `requirements.txt`, иконку, прикреплённые файлы и `.dll`), чтобы к каждой версии оставался точный набор исходников.
-* **Работа с `.dll`, файлами и метаданными:**
-  * автопоиск локальных `.dll` рядом со скриптом и добавление файлов/папок (`--add-binary` для библиотек и `--add-data` для остальных файлов);
-  * опциональное копирование файлов рядом с готовым `.exe`;
-  * конвертация `.png` / `.jpg` / `.webp` в мультиразмерный `.ico`;
-  * генерация `version_info.txt` (версия, автор, описание в свойствах `.exe`), флаг `--uac-admin`, сжатие `UPX` и произвольные флаги `PyInstaller`.
-* **Установщик (Inno Setup):** формирует `.iss`-скрипт под версию и автоматически компилирует его через `ISCC.exe`, если установлен Inno Setup 6.
-* **Удобные инструменты:** профили проектов (`buildinator_profiles.json`), лог с прогресс-баром и замером времени/размера, кнопка **Стоп**, **Тест-запуск** собранного `.exe`, **Режим DEBUG** (консоль, подробный лог, сохранение `.spec` и временных файлов) и копирование команды `PyInstaller` в буфер обмена.
-* **Темы оформления:** спокойный тёмный **Монохром** по умолчанию, а также **Неон**, **Янтарь** и **Изумруд** с сохранением выбора в `buildinator_settings.json`.
+## Features
 
----
+| Feature | What it does |
+|---|---|
+| Dependency scanner | Examines Python imports with AST, follows local sibling .py modules, and maps several import names to pip package names. Filters stdlib, local packages, and known native/.NET modules. |
+| Build targets | Single-file EXE or folder-based build, console/windowed output, optional debug mode and custom PyInstaller flags. |
+| Resources | Detects local DLLs; embeds selected files, directories, native libraries, and optional copies beside the EXE. |
+| Metadata and icon | Version resource, author and description, plus original ICO or PNG/JPG/WEBP conversion. |
+| Versioned outputs | Organizes builds as `Builds/<project>/<project>_vX.Y.Z/`; optional source snapshots and automatic patch bump. |
+| Installer | Generates an Inno Setup .iss script and compiles it if Inno Setup 6's ISCC.exe is installed in a standard location. |
+| Project workflow | Save/load local profiles, live logs, cancel build, test the result, open output folder, copy PyInstaller command, and select four visual themes. |
 
-## Принцип работы
+## How to make a build
 
-1. **Подготовка окружения:** сборщик проверяет наличие `.py_portable` с Python 3.11 и Tkinter. Если его нет — скачивает и распаковывает автоматически, а также при необходимости обновляет `pip` и `PyInstaller`.
-2. **Анализ кода (AST) и локальных файлов:** без запуска целевого скрипта разбирает синтаксическое дерево главного `.py` и локальных подключённых модулей, собирает список импортов, отсекает стандартную библиотеку, локальные модули, системные `.NET`-импорты и импорты, для которых рядом уже лежит соответствующая `.dll`.
-3. **Докачка зависимостей:** сверяет нужные пакеты (`pip list --format=json`) с тем, что уже стоит в `.py_portable`, и устанавливает только недостающее (плюс `requirements.txt`, если он лежит рядом со скриптом).
-4. **Подготовка ресурсов и параметров:** конвертирует картинку в `.ico` (если указана не-`.ico`), формирует `version_info.txt` с метаданными, подставляет `--add-binary` / `--add-data`, `--collect-all`, `--hidden-import`, флаги `--onefile` / `--windowed` / `--console` / `--uac-admin` / `--noupx` и пользовательские флаги.
-5. **Сборка, архивация исходников и постобработка:** запускает `PyInstaller` в фоновом потоке с выводом лога в реальном времени, раскладывает результат в `Builds / ИмяПроекта / ИмяПроекта_vВерсия/`, при включённой опции копирует исходники в папку `Исходники`, при необходимости копирует доп. файлы рядом с `.exe` и собирает установщик через Inno Setup.
+1. On **Основное** (Main), select the Python entry script, output folder, optional icon, project name and version.
+2. On **Файлы, DLL, Пакеты и Флаги** (Files, DLL, Packages and Flags), click **Сканировать** to inspect imports. Review the resulting package list; add required resources and hidden imports manually.
+3. Choose one-file or folder-based mode, console/window, and other options. Leave **Права админа (--uac-admin)** unchecked unless your **generated application** actually needs elevation.
+4. Click **Запустить сборщиконатор**. Follow the log and open the result folder. Use **Тест-запуск** only for code you trust.
 
----
+If source snapshots are enabled, it saves the entry script, detected sibling Python modules, adjacent requirements.txt, the selected icon, and attached files in `Исходники/` inside the version folder. It is not a substitute for a version-control repository: nested packages and dynamically loaded modules may need manual inclusion.
 
-## Что использует
+### Practical notes
 
-* **Python 3.11+**
-* **`customtkinter`** — графический интерфейс
-* **`Pillow` (`PIL`)** — обработка и конвертация иконок в `.ico`
-* **Стандартная библиотека Python:** `ast`, `subprocess`, `threading`, `json`, `shutil`, `tarfile`, `urllib.request`, `pathlib`, `shlex`
-* **Внешние инструменты (подключаются по необходимости):** `PyInstaller` (ставится в `.py_portable`), `UPX`, `Inno Setup 6` (`ISCC.exe`)
+- AST scanning cannot reliably detect dynamic import paths, package-specific PyInstaller hooks, or every third-party dependency. Review package names and requirements before building; pip installs can execute code. Build only trusted projects, and avoid unreviewed custom flags.
+- An adjacent `requirements.txt` is installed during a build if present. Check it even when automatic package downloading is turned off.
+- Never attach credentials, .env files, private keys, or personal configuration to distributable apps. Local JSON profiles can contain full file paths.
+- Non-standard .NET/DLL loading may require explicit PyInstaller resource paths; in one-file mode bundled data is unpacked into `sys._MEIPASS`.
+- UPX and Inno Setup are optional external tools. If Inno Setup is unavailable, the .iss file is created but the installer is not compiled.
+- For a clean build environment, use a new writable folder instead of mixing with existing local profiles or runtime folders. Version output paths should be unique to avoid replacing builds accidentally.
 
----
+## Run from source
 
-## Запуск из исходного кода (для тех, кто хочет ковырять `.py`)
+The source is identical to the v1.0.0 release. Python 3.11+ with Tkinter is required. Install the UI libraries separately:
 
-1. Скачай или клонируй `buildinator.py`.
-2. Установи зависимости интерфейса: `pip install customtkinter pillow`
-3. Запусти: `python buildinator.py` (либо через уже развёрнутый портативный Python: `.\.py_portable\python.exe buildinator.py`).
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe Buldinator.py
+```
 
----
+The application uses its own portable Python for building target apps, independently of the environment used to launch the GUI.
 
-## Совет по работе с `.dll` в `--onefile`
+## Verification and release integrity
 
-Когда `.dll` (например, `LibreHardwareMonitorLib.dll`) вшивается внутрь одного `.exe`, при запуске `PyInstaller` распаковывает её во временную директорию `sys._MEIPASS`. Чтобы скрипт находил библиотеку и при обычном запуске `.py`, и внутри `.exe`, можно использовать такой путь:
+The unchanged historical v1.0.0 EXE was launched from an isolated folder on Windows 11 x64, opened its GUI normally, and exited cleanly. Source-level tests covered sibling-module import scanning, DLL exclusion, package mappings, PyInstaller flags, version resource generation, icon conversion, and source snapshots. A first build downloading packages and Inno Setup compilation were **not** performed during this documentation refresh.
 
-base_path = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
-clr.AddReference(os.path.join(base_path, "LibreHardwareMonitorLib"))
+The original 7z archive was downloaded, integrity tested and extracted; its executable exactly matched both the direct published asset and the author's original local build. SHA-256 for current release assets:
 
----
+| File | SHA-256 |
+|---|---|
+| Buldinator.exe | `bf389940287ad872bfce34509a53cf5eb07f2323c7881f0a7bb65abf4a6144d5` |
+| Buldinator.7z | `fbd8db05dd0069160cf095c6f8a8b884c8857b7421b932fe8586bc3734b165b9` |
+| Buldinator.py | `a31d18617637e5194cfa34905b3b0d63e063157302136875c07ceee488579459` |
 
-## Крайняя рекомендация: распаковка или сборка в отдельную папку
+## License
 
-Обычно всё можно запускать прямо в рабочей папке, но **в крайнем случае** (если возникли конфликты путей, битые кэши, проблемы с правами или хочется сделать чистую сборку/проверку без риска задеть текущие файлы):
-
-* распакуй проект или скопируй `buildinator.py` / `Buildinator.exe` в **отдельную чистую папку**;
-* при необходимости удали `.py_portable/` в этой отдельной папке, чтобы окружение скачалось и собралось с нуля;
-* укажи для сборок отдельную папку вывода (`Builds/`), чтобы эксперименты не смешивались с основными проектами.
+Buldinator source is licensed [GNU GPL version 3 only](LICENSE) with the author's approval. Independent third-party components keep their own licenses; see [Third-party notices](THIRD_PARTY.md). The original historical release files have not been modified or rebuilt.
